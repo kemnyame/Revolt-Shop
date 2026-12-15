@@ -1,0 +1,44 @@
+name: Commerce integration tests
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: qa
+          POSTGRES_PASSWORD: qa_local_only
+          POSTGRES_DB: revolt_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://qa:qa_local_only@localhost:5432/revolt_test
+      CONFIG_KEY: ci-test-key-not-for-production
+      PORT: 3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npm run build
+      - run: node --check server.mjs
+      - name: Run integration suite
+        run: |
+          node server.mjs > /tmp/revolt-shop.log 2>&1 &
+          trap 'cat /tmp/revolt-shop.log; kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/healthz; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:3000/healthz
+          node --test tests/integration.test.mjs
