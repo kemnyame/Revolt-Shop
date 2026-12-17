@@ -22,7 +22,15 @@ function Verification({settings,reload,report}){
     <p role="status">{info}</p>
     <p className="muted">Saved token: {settings.tokenSaved?'Yes':'No'}</p>
     <p style={{margin:'8px 0'}} aria-live="polite">{settings.lastCheck?settings.lastCheck.result+' · '+new Date(settings.lastCheck.at).toLocaleString():'No verification request recorded since server startup.'}</p>
-    <button type="button" className="secondary" onClick={()=>api('/settings').then(reload).catch(e=>report(e.message))}>Refresh verification status</button>
+    <h3>WhatsApp activity</h3>
+    <p className="muted">Since server startup. Meta samples with a different Phone number ID appear here only.</p>
+    <div aria-live="polite">
+      {Object.entries({incoming:'Incoming webhook',other:'Other events',outgoing:'Outgoing message'}).map(([key,label])=>{
+        const event=settings.activity?.[key]
+        return <p key={key} style={{margin:'10px 0'}}><strong>{label}</strong><br/>{event?event.result+' · '+new Date(event.at).toLocaleString():'No event recorded yet.'}</p>
+      })}
+    </div>
+    <button type="button" className="secondary" onClick={()=>api('/settings').then(reload).catch(e=>report(e.message))}>Refresh WhatsApp status</button>
   </div>
 }
 function App(){const[me,setMe]=useState(undefined),[data,D]=useState({products:[],customers:[],orders:[],messages:[],payments:[],audit:[]}),[page,P]=useState('Dashboard'),[modal,M]=useState(null),[notice,N]=useState(''),[error,E]=useState(''),[busy,B]=useState(false),[query,Q]=useState(''),[filter,F]=useState('All'),[selected,S]=useState(''),[reply,R]=useState(''),[settings,ST]=useState(null),[staff,STA]=useState([]),[signup,SU]=useState(false),[cart,C]=useState([]),[period,PD]=useState('Today'),[mobile,MB]=useState(false);
